@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/banner.png" alt="JeevanDhaara AI: health in your own language" width="820">
+</p>
+
 # JeevanDhaara AI
 
 **A voice-first health triage assistant in your own language, with no API keys.**
