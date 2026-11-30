@@ -32,6 +32,16 @@ const _layout = () => {
           title: '',
         }}
       />
+      <Tabs.Screen
+        name="videocall"
+        options={{
+          headerShown: false,
+          headerTitle: '',
+          headerTransparent: true,
+          tabBarButton: () => null,
+          title: '',
+        }}
+      />
     </Tabs>
   )
 }

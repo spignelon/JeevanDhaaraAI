@@ -11,6 +11,8 @@
     "lint": "expo lint"
   },
   "dependencies": {
+    "@daily-co/react-native-daily-js": "^0.78.0",
+    "@daily-co/react-native-webrtc": "118.0.3-daily.4",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-navigation/bottom-tabs": "^7.4.0",
@@ -37,10 +39,13 @@
     "expo-web-browser": "~15.0.8",
     "lottie-react-native": "~7.3.4",
     "nativewind": "^4.2.1",
+    "peerjs": "^1.5.5",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
+    "react-native-background-timer": "^2.4.1",
     "react-native-gesture-handler": "~2.28.0",
+    "react-native-get-random-values": "^1.11.0",
     "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.16.0",
@@ -55,5 +60,16 @@
     "eslint-config-expo": "~10.0.0",
     "typescript": "~5.9.2"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": [
+          "react-native-background-timer",
+          "@daily-co/react-native-daily-js",
+          "@daily-co/react-native-webrtc"
+        ]
+      }
+    }
+  }
 }

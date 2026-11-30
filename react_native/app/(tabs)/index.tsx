@@ -66,6 +66,16 @@ export default function Index() {
           </TouchableOpacity>
         </Link>
 
+
+        <Link href={"/videocall" as never} asChild>
+          <TouchableOpacity style={styles.serviceCard}>
+            <View style={[styles.iconCircle, { backgroundColor: '#ede9fe' }]}>
+              <Ionicons name="videocam" size={32} color="#7c3aed" />
+            </View>
+            <Text style={styles.serviceTitle}>Video Call</Text>
+            <Text style={styles.serviceSubtitle}>Consultation</Text>
+          </TouchableOpacity>
+        </Link>
       </View>
     </ScrollView>
   )

@@ -73,24 +73,32 @@ def transcribe_gemini(wav: bytes, lang: str) -> Dict[str, Any]:
 
 
 def transcribe(raw: bytes, lang: str, suffix: str) -> Dict[str, Any]:
-    """Returns {text, language, provider, note?}. Raises LookupError when no provider is configured."""
-    if not wispr_key() and not gemini.is_configured():
+    """Speech-to-text chain: Wispr Flow, then Sarvam, then Gemini.
+    Returns {text, language, provider, note?}. Raises LookupError when no provider is configured."""
+    import sarvam
+
+    if not (wispr_key() or sarvam.configured() or gemini.is_configured()):
         raise LookupError("key_not_set")
 
     wav = to_wav16k(raw, suffix)
-    note = None
+    notes = []
     if wispr_key():
         try:
             out = transcribe_wispr(wav, lang)
             out["provider"] = "wispr"
             return out
         except Exception as exc:  # noqa: BLE001
-            note = f"wispr failed: {exc}"
-            print(f"[transcribe] {note}")
-            if not gemini.is_configured():
-                raise
-    out = transcribe_gemini(wav, lang)
-    out["provider"] = "gemini"
-    if note:
-        out["note"] = note
-    return out
+            notes.append(f"wispr: {exc}")
+    if sarvam.available():
+        try:
+            return {"text": sarvam.transcribe(wav, lang), "language": lang, "provider": "sarvam",
+                    **({"note": "; ".join(notes)} if notes else {})}
+        except Exception as exc:  # noqa: BLE001
+            notes.append(f"sarvam: {exc}")
+    if gemini.is_configured():
+        out = transcribe_gemini(wav, lang)
+        out["provider"] = "gemini"
+        if notes:
+            out["note"] = "; ".join(notes)
+        return out
+    raise RuntimeError("; ".join(notes) or "no speech-to-text provider available")

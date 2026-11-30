@@ -14,6 +14,9 @@ services:
     mem_limit: 180m
     # one worker with threads: half the memory of the default two workers
     command: ["gunicorn", "main:app", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "--timeout", "120"]
+  peerjs:
+    restart: unless-stopped
+    mem_limit: 64m
   mongo:
     restart: unless-stopped
     command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]

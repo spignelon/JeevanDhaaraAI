@@ -4,12 +4,13 @@
 services:
   web:
     image: jeevandhaara/web:latest
-    build: ./react_native
+    build: ./web
     ports:
       - "${WEB_PORT:-3000}:80"
     depends_on:
       - backend
       - agents
+      - peerjs
 
   backend:
     image: jeevandhaara/backend:latest
@@ -18,6 +19,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       WISPR_API_KEY: ${WISPR_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      NOKIA_NETWORK_AS_CODE_API_KEY: ${NOKIA_NETWORK_AS_CODE_API_KEY:-}
       MONGO_URI: mongodb://mongo:27017
     depends_on:
       - mongo
@@ -35,6 +38,11 @@ services:
       EMERGENCY_CONTACT_NUMBER: ${EMERGENCY_CONTACT_NUMBER:-}
     depends_on:
       - backend
+
+  # Video-call signalling (PeerJS). The browsers then talk to each other directly over WebRTC.
+  peerjs:
+    image: peerjs/peerjs-server:latest
+    command: ["--port", "9000", "--proxied", "true"]
 
   mongo:
     image: mongo:7
