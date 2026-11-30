@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="JeevanDhaara AI: health in your own language" width="820">
+  <img src="docs/logo.png" alt="JeevanDhaara AI: health in your own language" width="460">
 </p>
 
 # JeevanDhaara AI
