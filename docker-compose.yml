@@ -1,0 +1,42 @@
+# JeevanDhaara AI: one command starts everything.
+#   docker compose up --build        then open http://localhost:3000
+# No keys are required to start. Keys in a root .env file (see .env.example) switch on the AI features.
+services:
+  web:
+    build: ./react_native
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      - backend
+      - agents
+
+  backend:
+    build: ./backend
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      WISPR_API_KEY: ${WISPR_API_KEY:-}
+      MONGO_URI: mongodb://mongo:27017
+    depends_on:
+      - mongo
+
+  agents:
+    build: ./multi_agents
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      BACKEND_URL: http://backend:8000
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_PHONE_NUMBER: ${TWILIO_PHONE_NUMBER:-}
+      EMERGENCY_CONTACT_NUMBER: ${EMERGENCY_CONTACT_NUMBER:-}
+    depends_on:
+      - backend
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:
