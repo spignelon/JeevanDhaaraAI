@@ -3,6 +3,7 @@
 # No keys are required to start. Keys in a root .env file (see .env.example) switch on the AI features.
 services:
   web:
+    image: jeevandhaara/web:latest
     build: ./react_native
     ports:
       - "${WEB_PORT:-3000}:80"
@@ -11,6 +12,7 @@ services:
       - agents
 
   backend:
+    image: jeevandhaara/backend:latest
     build: ./backend
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
@@ -21,6 +23,7 @@ services:
       - mongo
 
   agents:
+    image: jeevandhaara/agents:latest
     build: ./multi_agents
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}

@@ -48,6 +48,16 @@ cp .env.example .env     # then edit .env
 
 Wispr Flow is called as documented in its [REST API](https://api-docs.wisprflow.ai/rest_api_transcribe): `POST https://platform-api.wisprflow.ai/api/v1/dash/api` with a base64 16 kHz WAV and `language: ["hi"]`.
 
+## Deployment
+
+The stack is deployed at **https://jeevandhaara.soch.top** (Docker Compose behind an nginx reverse proxy with a Let's Encrypt certificate). For a small shared server there is a production override that caps memory and binds the web container to localhost only:
+
+```bash
+WEB_PORT=127.0.0.1:3110 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+```
+
+Put your own reverse proxy in front of `127.0.0.1:3110` (browsers only allow microphone access over HTTPS). The Android release APK in GitHub Releases is built to talk to the deployed server.
+
 ## Architecture
 
 ```mermaid
