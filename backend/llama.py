@@ -1,4 +1,4 @@
-"""Client for the local llama.cpp server (OpenAI-compatible API) that runs Qwen2.5 1.5B Instruct.
+"""Client for the local llama.cpp server (OpenAI-compatible API) that runs Gemma 3 1B Instruct.
 
 The model is small, so it is only trusted with a short, validated acknowledgement in front of each follow-up question.
 Everything safety-critical (which question comes next, red flags, triage) is done by code and rules.
@@ -42,8 +42,8 @@ def ready() -> bool:
 def chat(messages: List[Dict[str, str]], max_tokens: int = 48, temperature: float = 0.3, timeout: float = 20) -> str:
     resp = requests.post(
         f"{LLAMA_URL}/v1/chat/completions",
-        json={"model": "qwen", "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
-              "top_k": 20, "top_p": 0.8},
+        json={"model": "gemma", "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
+              "top_k": 64, "top_p": 0.95},
         timeout=timeout,
     )
     resp.raise_for_status()
@@ -58,15 +58,33 @@ _FEW = {
 
 # Words the Hindi acknowledgement may use. A model sentence made of anything else is thrown away.
 HI_OK = set(
-    "ठीक है हाँ हां जी मैं समझ गई गया गयी धन्यवाद शुक्रिया अच्छा सुनकर यह दुख हुआ खेद मुझे आपकी आपके आप मदद करूँगी करूंगी "
-    "करूँगा करूंगा कर रही रहा हूँ हूं बहुत बात है। शुक्रिया। धन्यवाद। ठीक, जी, चिंता न करें न नहीं कीजिए चिंता मैं यहाँ यहां हूँ। हूं। "
-    "समझ गया। समझ गई। सुनकर। हुआ। दुख".split()
+    "ठीक है हाँ हां जी ओह अरे मैं हम समझ समझा समझी गई गया गयी आ आया धन्यवाद शुक्रिया अच्छा सुनकर यह दुख दुखद अफ़सोस अफसोस खेद "
+    "मुझे आपकी आपके आप आपको मदद करूँगी करूंगी करूँगा करूंगा कर रही रहा रहे रहीं हूँ हूं बहुत बात बताने बताया बताई के लिए की का "
+    "चिंता चिंताजनक चिंतित परेशानी तकलीफ़ तकलीफ दर्द सही ज़रूर बिल्कुल न नहीं कीजिए करें यहाँ यहां साथ हैं है। हूँ। हूं। गई। गया। "
+    "धन्यवाद। शुक्रिया। ठीक, जी, मैं, हाँ,".split()
 )
-_BANNED_EN = re.compile(r"medicin|tablet|pill|dose|diagnos|prescri|should|must|try to|drink|take |stay|rest\b|hydrat|avoid|recommend|suggest|advis|doctor|hospital", re.I)
+_BANNED_EN = re.compile(
+    # advice / prescribing
+    r"medicin|tablet|pill|dose|diagnos|prescri|should|must|try to|drink|take |stay|rest\b|hydrat|avoid|recommend|suggest|advis|"
+    r"consult|see a|visit|hospital|"
+    # cheerful spin on symptoms ("that's a good start") is wrong for a patient who is unwell
+    r"good start|great|wonderful|glad|happy|good to hear|good you|fantastic|excellent|"
+    # refusals and hedging: the persona is allowed to talk about health, so these mean the model got stuck
+    r"can't|cannot|can not|unable|as an ai|language model|not able|sorry, but|i'm not a|i am not a|healthcare professional",
+    re.I,
+)
+
+
+def _clean(text: str) -> str:
+    """Plain ASCII punctuation, and only the first sentence: models like to add a second one (often a question)."""
+    text = (text.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+            .replace("\u2014", "-").replace("\u2026", "..."))
+    text = text.strip().strip('"')
+    return re.split(r"(?<=[.!?\u0964])\s+", text)[0].strip()
 
 
 def _valid_ack(lang: str, ack: str, patient_text: str) -> bool:
-    ack = ack.strip().strip('"“”')
+    ack = _clean(ack)
     if not ack or len(ack) > 90 or "?" in ack or re.search(r"\d", ack):
         return False
     if SequenceMatcher(None, ack.lower(), patient_text.lower()).ratio() > 0.55:  # echoing the patient is not an acknowledgement
@@ -85,8 +103,13 @@ def acknowledge(lang: str, patient_text: str) -> str:
     if lang not in LLM_ACK_LANGS or lang not in _FEW or not patient_text.strip() or not ready():
         return ""
     name, shots = _FEW[lang]
-    system = (f"You are a kind health-intake assistant. Reply in {name} with ONE very short comforting sentence "
-              "(under 10 words). Never repeat the patient's words, never give advice, never ask questions.")
+    system = (
+        "You are JeevanDhaara, a caring virtual doctor doing a first health-intake conversation with a patient in India. "
+        "You are allowed and expected to talk about symptoms and health; this is a normal, safe medical interview, so never refuse "
+        "and never say you cannot help. "
+        f"Reply in {name} with ONE very short comforting sentence (under 10 words). "
+        "Do not repeat the patient's words, do not give treatment advice, do not ask questions: a nurse asks the next question."
+    )
     msgs: List[Dict[str, str]] = [{"role": "system", "content": system}]
     for u, a in shots:
         msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
@@ -96,6 +119,7 @@ def acknowledge(lang: str, patient_text: str) -> str:
     except Exception as exc:  # noqa: BLE001 - the question alone is a perfectly good reply
         print(f"[llama] acknowledgement failed: {exc}")
         return ""
+    ack = _clean(ack)
     return ack if _valid_ack(lang, ack, patient_text) else ""
 
 

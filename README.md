@@ -39,18 +39,21 @@ A **Call 112** button is always on screen, and red-flag words (cannot breathe, u
 
 ## The language model, and what it is trusted with
 
-`docker-compose.yml` runs [llama.cpp](https://github.com/ggml-org/llama.cpp)'s server with **Qwen2.5 1.5B Instruct, Q4_K_M (986 MB)**. We compared three small models on the same tasks (acknowledging a patient in Hindi, Tamil, Bengali and English; translating; filling a JSON record):
+`docker-compose.yml` runs [llama.cpp](https://github.com/ggml-org/llama.cpp)'s server with **Gemma 3 1B Instruct, Q4_K_M (806 MB)**. We compared three small models on the same tasks (acknowledging a patient in Hindi, Tamil, Bengali and English; translating; filling a JSON record):
 
 | Model | Size | Result |
 | --- | --- | --- |
-| Gemma 3 270M (Q8_0) | 292 MB | Echoed the patient, ignored instructions, invented text |
-| Qwen2.5 0.5B (Q4_K_M) | 398 MB | Fast but nonsense in Indian languages, refused or hallucinated translations |
-| **Qwen2.5 1.5B (Q4_K_M)** | 986 MB | Good English, usable Hindi, still poor in Tamil, Bengali and the rest |
+| Gemma 3 270M (Q8_0) | 292 MB | Fast, but inconsistent: fine English, garbled Kannada, echoed symptoms in Telugu |
+| Qwen2.5 0.5B / Qwen3 0.6B | 398 / 484 MB | Nonsense in Indian languages, hallucinated translations |
+| Qwen2.5 1.5B (Q4_K_M) | 986 MB | Good English, mixed Hindi, copied examples in the other languages |
+| Qwen3 1.7B (Q4_K_M) | 1,282 MB | Echoed the patient, invented a symptom, refused once |
+| BLOOMZ 1B7 (Q4_K_M) | 1,495 MB | Only copied the examples |
+| **Gemma 3 1B (Q4_K_M)** | **806 MB** | **Cleanest English and Hindi, smallest and faster than the 1.5B models; Telugu and Kannada drift into other scripts, which the app never relies on** |
 
 A model this small cannot be trusted with medical text, so it only does the part it is good at, and code does the rest:
 
 - **Code decides what to ask next**: fixed, reviewed questions in each language, with red-flag detection on every message.
-- **The model writes a short acknowledgement** in front of each question. It is validated (length, script, no echoing the patient, no advice), Hindi must also use an approved vocabulary, and other languages use fixed text. If a model sentence fails the checks, the question is sent alone.
+- **The model writes a short acknowledgement** in front of each question. Its system prompt casts it as a caring virtual doctor doing a normal medical interview and tells it never to refuse, so it does not stall on health topics; any reply that refuses, hedges, gives advice or sounds cheerful about symptoms is thrown away. It is validated (length, script, no echoing the patient, no advice), Hindi must also use an approved vocabulary, and other languages use fixed text. If a model sentence fails the checks, the question is sent alone.
 - **Triage is rule-based**: the emergency classifier, the specialty and the symptoms list come from multilingual keyword rules with negation handling ("no fever" is never recorded as a fever). The doctor's record therefore cannot contain a symptom the patient did not report. The patient's advice is fixed, reviewed text per language.
 
 Want better replies in Indian languages? Set `LLM_PROVIDER=gemini` and a `GEMINI_API_KEY` (see `.env.example`); everything else keeps working the same.
@@ -85,7 +88,7 @@ In Chrome or Edge on a laptop, use the install icon in the address bar. On an An
 ```mermaid
 graph TD
     P["Patient: PWA (laptop, Android) or Expo app"] -->|"typed / dictated message"| B["FastAPI backend"]
-    B -->|"prompt"| L["llama.cpp: Qwen2.5 1.5B"]
+    B -->|"prompt"| L["llama.cpp: Gemma 3 1B"]
     B -->|"text"| T["edge-tts: spoken reply"]
     P -->|"conversation + GPS"| A["Triage service: Flask + LangGraph (rules)"]
     A --> C{"Emergency?"}
@@ -106,7 +109,7 @@ graph TD
 | `web/` | The PWA: Vite + React + TypeScript + Tailwind. Served by nginx on port 3000 in Docker. |
 | `backend/` | FastAPI: `/chat/turn`, `/tts`, `/converse`, `/localize`, `/requests`, `/status`, `/device_location`, `/device_status`, record storage. |
 | `multi_agents/` | Flask + LangGraph triage service: classifier, emergency agent, specialist agent. |
-| `llm/` | Dockerfile for the local model (llama.cpp server + Qwen2.5 1.5B, downloaded at build time). |
+| `llm/` | Dockerfile for the local model (llama.cpp server + Gemma 3 1B, downloaded at build time). |
 | `react_native/` | Native Expo app (Android and iOS) with the same flow, plus the original video call screen. |
 | `docker-compose.yml` | web (nginx, port 3000), backend, triage, llm, PeerJS and MongoDB. |
 

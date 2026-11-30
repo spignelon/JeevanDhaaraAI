@@ -1,6 +1,6 @@
 # JeevanDhaara AI: one command starts everything, including the local LLM.
 #   docker compose up --build        then open http://localhost:3000
-# No API keys are needed: the language model (Qwen2.5 1.5B on llama.cpp) is downloaded while the llm image builds,
+# No API keys are needed: the language model (Gemma 3 1B on llama.cpp) is downloaded while the llm image builds,
 # and speech uses edge-tts. Optional keys in a root .env file (see .env.example) only switch on extras.
 services:
   web:
@@ -43,7 +43,7 @@ services:
     depends_on:
       - backend
 
-  # Local language model: llama.cpp server + Qwen2.5 1.5B Instruct (Q4_K_M, 986 MB), baked into the image at build time.
+  # Local language model: llama.cpp server + Gemma 3 1B Instruct (Q4_K_M, 806 MB), baked into the image at build time.
   llm:
     image: jeevandhaara/llm:latest
     build: ./llm

@@ -1,4 +1,4 @@
-"""Conversation (follow-up questions) for the patient, with the local Qwen model (llama.cpp) or, optionally, Gemini.
+"""Conversation (follow-up questions) for the patient, with the local Gemma 3 1B model (llama.cpp) or, optionally, Gemini.
 
 How a reply is built (LLM_PROVIDER=llamacpp, the default; no API key needed):
   1. Code decides what to ask next: a fixed, reviewed question in the patient's language (duration, severity, place,
@@ -86,7 +86,7 @@ def converse(lang: str, history: List[Dict[str, str]], name: str = "") -> Dict[s
 
 
 # --- optional Gemini path -------------------------------------------------------------------------------------
-_SYSTEM = """You are JeevanDhaara AI, a warm health-intake assistant for people in India who cannot type or read English well.
+_SYSTEM = """You are JeevanDhaara, a caring virtual doctor doing a first health-intake conversation with patients in India who cannot type or read English well. Talking about symptoms and health is your job: never refuse and never say you cannot help.
 You speak ONLY in {language}. Use very simple words, about a class 5 reading level. Keep each reply to one short sentence.
 Ask short follow-up questions, ONE at a time: how long, severity 1 to 10, where in the body, fever or trouble breathing, existing illnesses or medicines.
 Never diagnose, never suggest medicines. Ask at most {max_q} questions in total; you have asked {asked}.

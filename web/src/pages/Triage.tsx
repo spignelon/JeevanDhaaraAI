@@ -181,7 +181,7 @@ export default function Triage() {
             <Globe className="size-4" /> {lang.label}
           </button>
           <span className="hidden text-xs font-semibold text-slate-500 sm:inline">
-            {cfg?.llm.ready ? `AI: local ${cfg.llm.provider === "gemini" ? "Gemini" : "Qwen 1.5B"}` : "AI: built-in script"} · Voice: {cfg?.tts === "edge" ? "edge-tts" : "browser"}
+            {cfg?.llm.ready ? `AI: local ${cfg.llm.provider === "gemini" ? "Gemini" : "Gemma 3 1B"}` : "AI: built-in script"} · Voice: {cfg?.tts === "edge" ? "edge-tts" : "browser"}
           </span>
         </div>
 
