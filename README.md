@@ -3,6 +3,38 @@
 **A voice-first health triage assistant in your own language, with no API keys.**
 Built for the Scaler x Wispr hackathon *India Runs on Voice* (Healthcare track).
 
+## The pitch
+
+**Meet Raj.** He is a farmer in a small village in Bihar. One evening his father gets chest pain and starts sweating, but says it is just gas. The nearest specialist is 80 kilometres away, so they do what most families in Bharat do: they wait.
+
+Raj is not unusual. About two out of three Indians live in rural areas, but only about 27% of our doctors work there, and specialists are scarcer still. The government's Health Dynamics of India report shows that rural community health centres need almost 22,000 specialists and only 4,413 are in place, an 80% shortfall.
+
+So the question is not "Can Raj see a cardiologist?" It is **"Will he even know he needs one in time?"**
+
+### What we built
+
+JeevanDhaara AI is a health assistant that **runs on the clinic's own machine**: the language model, the triage rules and the patient records all live in the local Docker stack. There is no account and no API key, and patient records are stored only in the local database.
+
+Raj clicks the text box and speaks in Hindi, with Wispr Flow turning his speech into text: *"Mere pitaji ke seene mein dard hai, pasina aa raha hai, aur baayen haath mein bhi dard hai."*
+
+The local multilingual model understands Hindi and English, asks short follow-up questions, and flags red-flag symptoms right away. Chest pain with sweating or arm pain goes straight to the **emergency path**: an alert, a simulated ambulance on a live map, and the case at the top of the doctor's dashboard. Every reply is **read aloud** in the patient's language, so people who cannot read are included too.
+
+For less urgent cases the app produces a structured report in seconds: symptoms, duration, a recommended specialty, and advice for the patient in their own language.
+
+### The second problem we solve
+
+When Raj's father finally reaches the specialist, he has to tell his whole story again. Every repeated question wastes minutes, and some details get lost. With JeevanDhaara, the whole conversation is transcribed and handed over as a report the doctor can read in seconds, and the doctor can start a video call straight from it.
+
+### Impact
+
+The general doctor stays in charge and the AI does the triage, so each scarce specialist only sees the patients who truly need them. We are not replacing doctors. We are stretching 4,413 specialists to cover a country of 1.4 billion.
+
+*Raj's father reached the cardiologist that same night, with his entire history already on the doctor's screen. Not days later. Not too late. In healthcare, time is life, and we give that time back.*
+
+> **Honest note:** the model, triage and records are local, but the spoken replies use [edge-tts](https://pypi.org/project/edge-tts/), which needs an internet connection (the reply text is sent to Microsoft's speech service). Offline, the app falls back to the browser's own voice. See [Honest limits](#honest-limits).
+
+## What it does
+
 A farmer in rural Bihar or a grandmother in Madurai opens the app, picks a language, and describes how they feel by **dictating** (with the Wispr Flow desktop app typing into the box) or typing, then presses **Send**. A local AI model asks short follow-up questions, and every reply is **spoken aloud** in their language. In an emergency the app sends help (an ambulance on a live map plus an alert call); otherwise it tells the patient which kind of doctor to see. The doctor receives a structured report, can start a video call with the patient, and sees Emergency SOS cases first.
 
 It is a **PWA**: it opens at `http://localhost:3000` with one Docker command, looks right on a laptop and a phone, and installs like a native app.

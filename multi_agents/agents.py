@@ -82,9 +82,10 @@ def _json_from(text: str) -> dict:
 
 
 _FORCE_EMERGENCY = re.compile(
+    r"(?=[\s\S]*(?:chest|seene|seena|\bsina\b|\bsine\b|chh?ati|चेस्ट|सीन[ेा]|छाती))(?=[\s\S]*(?:pain|ache|dard|दर्द|दरद))(?=[\s\S]*(?:sweat|\barms?\b|\bjaw|breath|pas+ina|pas+een|paseen|haath|\bhath\b|jabda|jabra|saans|पसीन|हाथ|जबड़|सांस|साँस))|"
     r"can'?t breathe|cannot breathe|unable to breathe|not breathing|unconscious|not responding|passed out|"
-    r"heavy bleeding|bleeding (a lot|won'?t stop|heavily)|chest pain.*(sweat|arm|jaw|breath)|"
-    r"(sweat|arm|jaw|breath).*chest pain|crushing chest|face (is )?droop|slurred speech|seizure|overdose|poison|"
+    r"heavy bleeding|bleeding (a lot|won'?t stop|heavily)|chest pain.*(sweat|\barm|\bjaw|breath)|"
+    r"(sweat|\barm|\bjaw|breath).*chest pain|crushing chest|face (is )?droop|slurred speech|seizure|overdose|poison|"
     r"heart attack|stroke|saans nahi|behosh|सांस नहीं|साँस नहीं|बेहोश|बहुत खून|दिल का दौरा|सीने में तेज़? दर्द|ज़हर|"
     r"மூச்சு விட முடியவில்லை|மயக்கம்|நெஞ்சு வலி.*(வியர்|கை)|শ্বাস নিতে পারছি না|অজ্ঞান|বুকে ব্যথা.*(ঘাম|হাত)|"
     r"ಉಸಿರಾಡಲು ಆಗುತ್ತಿಲ್ಲ|ಪ್ರಜ್ಞೆ ತಪ್ಪ|ಎದೆ ನೋವು.*(ಬೆವರು|ಕೈ)|శ్వాస తీసుకోలేకపోతున్నా|స్పృహ తప్పి|ఛాతి నొప్పి.*(చెమట|చేయి)|"

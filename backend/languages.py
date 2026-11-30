@@ -88,10 +88,11 @@ URGENT: Dict[str, str] = {
 # Red-flag phrases (English + common Hindi/Hinglish and a few native-script words).
 # These force the emergency path even when speech recognition confidence is low.
 _RED_FLAG_PATTERNS = [
+    r"(?=[\s\S]*(?:chest|seene|seena|\bsina\b|\bsine\b|chh?ati|चेस्ट|सीन[ेा]|छाती))(?=[\s\S]*(?:pain|ache|dard|दर्द|दरद))(?=[\s\S]*(?:sweat|\barms?\b|\bjaw|breath|pas+ina|pas+een|paseen|haath|\bhath\b|jabda|jabra|saans|पसीन|हाथ|जबड़|सांस|साँस))",
     r"can'?t breathe", r"cannot breathe", r"unable to breathe", r"not breathing", r"difficulty breathing",
     r"unconscious", r"not responding", r"passed out", r"fainted",
     r"heavy bleeding", r"bleeding (a lot|won'?t stop|heavily)", r"spurting",
-    r"chest pain.*(sweat|arm|jaw|breath)", r"(sweat|arm|jaw|breath).*chest pain", r"crushing chest",
+    r"chest pain.*(sweat|\barm|\bjaw|breath)", r"(sweat|\barm|\bjaw|breath).*chest pain", r"crushing chest",
     r"face (is )?droop", r"slurred speech", r"seizure", r"poison", r"overdose", r"heart attack", r"stroke",
     r"saans nahi", r"saans nahin", r"sans nahi", r"behosh", r"bahut khoon", r"seene mein bahut dard",
     r"सांस नहीं", r"साँस नहीं", r"बेहोश", r"बहुत खून", r"सीने में तेज़? दर्द", r"दिल का दौरा", r"ज़हर",
