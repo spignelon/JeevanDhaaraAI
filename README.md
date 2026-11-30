@@ -3,6 +3,11 @@
 **A voice-first health triage assistant in your own language, with no API keys.**
 Built for the Scaler x Wispr hackathon *India Runs on Voice* (Healthcare track).
 
+## Demo videos
+
+- **[Watch the latest demo (recommended)](https://youtu.be/zA_wsY4771E)**: the pitch, then a live walkthrough of the current app: Hindi dictation, the red-flag emergency path with the ambulance map, and the doctor dashboard.
+- [Earlier demo video](https://youtu.be/YF6As0TREPc): an earlier recording of the project. It is still available, but please watch the latest one above, which matches this repository.
+
 ## The pitch
 
 **Meet Raj.** He is a farmer in a small village in Bihar. One evening his father gets chest pain and starts sweating, but says it is just gas. The nearest specialist is 80 kilometres away, so they do what most families in Bharat do: they wait.
