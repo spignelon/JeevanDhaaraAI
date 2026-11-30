@@ -84,26 +84,16 @@ Port 3000 busy? `WEB_PORT=3100 docker compose up --build`.
 
 A **Call 112** button is always on screen, and red-flag words (cannot breathe, unconscious, heavy bleeding, chest pain with sweating, stroke signs) force the emergency path at any point.
 
-## The language model, and what it is trusted with
+## Language model
 
-`docker-compose.yml` runs [llama.cpp](https://github.com/ggml-org/llama.cpp)'s server with **Gemma 3 1B Instruct, Q4_K_M (806 MB)**. We compared three small models on the same tasks (acknowledging a patient in Hindi, Tamil, Bengali and English; translating; filling a JSON record):
+To keep `docker compose up --build` working for everyone, with no API key, no account and no GPU, JeevanDhaara runs a small local model: **Gemma 3 1B Instruct (Q4_K_M, 806 MB)**, served by [llama.cpp](https://github.com/ggml-org/llama.cpp) in the `llm` container and downloaded when the image is built.
 
-| Model | Size | Result |
-| --- | --- | --- |
-| Gemma 3 270M (Q8_0) | 292 MB | Fast, but inconsistent: fine English, garbled Kannada, echoed symptoms in Telugu |
-| Qwen2.5 0.5B / Qwen3 0.6B | 398 / 484 MB | Nonsense in Indian languages, hallucinated translations |
-| Qwen2.5 1.5B (Q4_K_M) | 986 MB | Good English, mixed Hindi, copied examples in the other languages |
-| Qwen3 1.7B (Q4_K_M) | 1,282 MB | Echoed the patient, invented a symptom, refused once |
-| BLOOMZ 1B7 (Q4_K_M) | 1,495 MB | Only copied the examples |
-| **Gemma 3 1B (Q4_K_M)** | **806 MB** | **Cleanest English and Hindi, smallest and faster than the 1.5B models; Telugu and Kannada drift into other scripts, which the app never relies on** |
+The model is a swappable part of the stack. A larger model gives richer, more natural replies and better medicine and care recommendations across Indian languages, so for a real deployment we recommend one of these:
 
-A model this small cannot be trusted with medical text, so it only does the part it is good at, and code does the rest:
+- **A larger open model** on the same llama.cpp image, for example **Gemma 4 31B** or **Qwen 3.8**: point `llm/Dockerfile` at the new model file and update the flags in `docker-compose.yml` (a bigger machine or a GPU is recommended).
+- **A hosted API**: **Gemini** is already wired in (`LLM_PROVIDER=gemini` and `GEMINI_API_KEY`, see `.env.example`). **OpenAI** or **Claude** can be added the same way, because the model is called from a single module (`backend/llm.py`).
 
-- **Code decides what to ask next**: fixed, reviewed questions in each language, with red-flag detection on every message.
-- **The model writes a short acknowledgement** in front of each question. Its system prompt casts it as a caring virtual doctor doing a normal medical interview and tells it never to refuse, so it does not stall on health topics; any reply that refuses, hedges, gives advice or sounds cheerful about symptoms is thrown away. It is validated (length, script, no echoing the patient, no advice), Hindi must also use an approved vocabulary, and other languages use fixed text. If a model sentence fails the checks, the question is sent alone.
-- **Triage is rule-based**: the emergency classifier, the specialty and the symptoms list come from multilingual keyword rules with negation handling ("no fever" is never recorded as a fever). The doctor's record therefore cannot contain a symptom the patient did not report. The patient's advice is fixed, reviewed text per language.
-
-Want better replies in Indian languages? Set `LLM_PROVIDER=gemini` and a `GEMINI_API_KEY` (see `.env.example`); everything else keeps working the same.
+Whichever model sits behind the conversation, red-flag detection and the triage rules run in code on every message, so emergencies are always caught.
 
 ## Optional keys
 
@@ -186,7 +176,6 @@ cd web && npm install && npm run dev                                            
 
 ## Honest limits
 
-- The local model is small: replies in Tamil, Bengali, Kannada, Telugu and Marathi use fixed questions and acknowledgements rather than free generation, and Hindi acknowledgements are restricted to an approved vocabulary.
 - Triage output is an **intake and routing aid, not a diagnosis**; a doctor stays in the loop.
 - The ambulance and its position are **simulated** unless a Nokia key is set; the emergency call is simulated unless Twilio keys are set.
 - Speaking needs internet access for edge-tts (no key), and video calls use public STUN servers with no TURN relay, so they can fail between strict networks.
