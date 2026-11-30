@@ -1,8 +1,16 @@
 import { analyze } from "./api";
-import type { VoiceSession } from "./voiceAgent";
+import type { Turn } from "./api";
 import type { Language } from "./languages";
 
 export interface Coords { latitude: number; longitude: number }
+
+/** Everything the triage agents need to know about a finished conversation. */
+export interface Conversation {
+  history: Turn[];
+  patientName: string;
+  englishSummary: string;
+  redFlag: boolean;
+}
 
 /** Ask the browser for the patient's location without blocking the conversation. */
 export function requestLocation(into: { current: Coords | null }) {
@@ -18,7 +26,7 @@ export function requestLocation(into: { current: Coords | null }) {
  * Hand the finished conversation to the triage agents. The query keeps the same shape the triage service
  * has always parsed; call_id joins the app, both services and the database.
  */
-export async function submitForTriage(session: VoiceSession, lang: Language, startedAt: number, coords: Coords | null) {
+export async function submitForTriage(session: Conversation, lang: Language, startedAt: number, coords: Coords | null) {
   const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
   const duration = `${Math.floor(seconds / 60)} minutes ${seconds % 60} seconds`;
   const callId = `CALL_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;

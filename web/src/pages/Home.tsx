@@ -6,8 +6,8 @@ import { LANGUAGES } from "../lib/languages";
 import { useInstall } from "../lib/pwa";
 
 const STEPS = [
-  { icon: AudioLines, title: "Just talk", text: "Tap once, then speak naturally in your own language. No typing, no buttons to press between answers." },
-  { icon: BrainCircuit, title: "It asks, you answer", text: "A few short follow-up questions, spoken aloud: how long, how bad, where, fever or breathing trouble." },
+  { icon: AudioLines, title: "Dictate or type", text: "Describe how you feel in your own language. Click the box and dictate with the Wispr Flow app on your computer, or just type, then press Send." },
+  { icon: BrainCircuit, title: "It asks, you answer", text: "A local AI model asks a few short follow-up questions and speaks each one aloud: how long, how bad, where, fever or breathing trouble." },
   { icon: ShieldAlert, title: "Right help, fast", text: "Emergency: an ambulance is dispatched and shown on a live map. Otherwise you hear which doctor to see." },
 ];
 
@@ -30,8 +30,8 @@ export default function Home() {
               Tell us how you feel, <span className="text-teal-500">in your own language.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
-              JeevanDhaara AI listens, asks a few follow-up questions out loud, and either sends help or tells you which doctor to see.
-              It is built for people who cannot type or read English comfortably.
+              JeevanDhaara AI reads what you say or type, asks a few follow-up questions out loud, and either sends help or tells you which doctor to see.
+              It runs on a local model, with no account and no API key.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/triage">

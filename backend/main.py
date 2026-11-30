@@ -1,8 +1,8 @@
 """JeevanDhaara AI backend (FastAPI).
 
 Routes
-  POST /voice/turn        hands-free turn: audio or text -> transcript -> reply -> speech
-  POST /tts               speak text (Sarvam) or tell the browser to use its own voice
+  POST /chat/turn         typed or dictated message -> reply (local LLM) -> spoken reply (edge-tts)
+  POST /tts               speak text with edge-tts
   GET  /config            which optional services (Gemini, Wispr Flow, database) are configured
   POST /transcribe        audio -> text (Wispr Flow, Gemini fallback)
   POST /converse          next follow-up question in the patient's language
@@ -30,15 +30,16 @@ load_dotenv()
 
 import gemini  # noqa: E402  (after load_dotenv so keys are visible)
 import llm  # noqa: E402
-import sarvam  # noqa: E402
+import llama  # noqa: E402
 import speech  # noqa: E402
-import voice  # noqa: E402
+import tts  # noqa: E402
+import chat  # noqa: E402
 from store import Store  # noqa: E402
 
 app = FastAPI(title="JeevanDhaara AI API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 store = Store()
-app.include_router(voice.router)
+app.include_router(chat.router)
 
 # Nokia Network-as-Code (device location / status / QoD). Optional: used only when its key is set.
 _nokia = None
@@ -114,7 +115,8 @@ class ConverseRequest(BaseModel):
 
 class LocalizeRequest(BaseModel):
     lang: str = "en"
-    text: str
+    text: str = ""
+    specialty: Optional[str] = None
 
 
 # ----------------------------------------
@@ -133,15 +135,14 @@ def health():
 
 @app.get("/config")
 def config():
-    stt = [n for n, ok in (("wispr", speech.wispr_key() is not None), ("sarvam", sarvam.configured()),
-                           ("gemini", gemini.is_configured())) if ok]
+    stt = [n for n, ok in (("wispr", speech.wispr_key() is not None), ("gemini", gemini.is_configured())) if ok]
     return {
+        "llm": {"provider": llm.PROVIDER, "ready": llama.ready() if llm.PROVIDER == "llamacpp" else gemini.is_configured()},
+        "tts": "edge" if tts.edge_available() else "browser",
         "gemini": gemini.is_configured(),
         "wispr": speech.wispr_key() is not None,
-        "sarvam": sarvam.configured(),
         "stt": stt,
         "speech_to_text": bool(stt),
-        "tts": "sarvam" if sarvam.available() else "browser",
         "nokia": _nokia is not None,
         "storage": store.mode,
     }
@@ -177,7 +178,7 @@ def converse(req: ConverseRequest):
 
 @app.post("/localize")
 def localize(req: LocalizeRequest):
-    return llm.localize(req.lang, req.text)
+    return llm.localize(req.lang, req.text, req.specialty)
 
 
 # ----------------------------------------

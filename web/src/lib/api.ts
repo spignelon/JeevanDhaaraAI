@@ -5,21 +5,19 @@ export const API = "/api";
 export const AGENTS = "/agents";
 
 export interface ServerConfig {
+  llm: { provider: string; ready: boolean };
+  tts: "edge" | "browser";
   gemini: boolean;
   wispr: boolean;
-  sarvam: boolean;
-  stt: string[];
-  speech_to_text: boolean;
-  tts: "sarvam" | "browser";
   nokia: boolean;
   storage: string;
 }
 
 export interface Turn { role: "assistant" | "patient"; text: string }
 
-export interface TurnResult {
+export interface ChatResult {
   empty: boolean;
-  transcript: string;
+  transcript?: string;
   reply?: string;
   done?: boolean;
   red_flag?: boolean;
@@ -28,8 +26,8 @@ export interface TurnResult {
   mode?: string;
   audio?: string | null;
   audio_mime?: string | null;
-  providers?: { stt: string | null; tts: string | null };
-  timings?: { stt_ms: number; think_ms: number; tts_ms: number };
+  providers?: { llm: string | null; tts: string | null };
+  timings?: { think_ms: number; tts_ms: number };
 }
 
 export interface MedicalRecord {
@@ -121,15 +119,16 @@ const post = (body: unknown): RequestInit => ({
 
 export const getConfig = () => request<ServerConfig>(`${API}/config`, {}, 8000);
 
-export const voiceTurn = (form: FormData) =>
-  request<TurnResult>(`${API}/voice/turn`, { method: "POST", body: form }, 60000);
+/** One chat turn: the patient's message in, the assistant's reply (and its spoken audio) out. */
+export const chatTurn = (body: { lang: string; text: string; history: Turn[]; name: string; speak: boolean }) =>
+  request<ChatResult>(`${API}/chat/turn`, post(body), 60000);
 
 export const speakText = (text: string, lang: string) =>
   request<{ audio: string | null; audio_mime: string | null; provider: string | null }>(`${API}/tts`, post({ text, lang }), 30000);
 
-export async function localize(lang: string, text: string): Promise<string> {
+export async function localize(lang: string, text: string, specialty?: string): Promise<string> {
   try {
-    return (await request<{ text: string }>(`${API}/localize`, post({ lang, text }), 45000)).text;
+    return (await request<{ text: string }>(`${API}/localize`, post({ lang, text, specialty }), 45000)).text;
   } catch {
     return text;
   }

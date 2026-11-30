@@ -23,6 +23,8 @@ import gemini
 load_dotenv()
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
+# Default: deterministic rules (no API key, no model). LLM_PROVIDER=gemini + GEMINI_API_KEY switches triage reasoning to Gemini.
+USE_GEMINI = os.getenv("LLM_PROVIDER", "llamacpp").lower() == "gemini" and gemini.is_configured()
 
 # Twilio is optional: without it the emergency call is simulated.
 _twilio_sid = os.getenv("TWILIO_ACCOUNT_SID")
@@ -66,6 +68,7 @@ def parse_query(query: str) -> Dict[str, object]:
     return {
         "call_id": call_id, "name": name, "lang": lang, "duration": duration, "lat": lat, "lng": lng,
         "summary": summary, "patient_text": " ".join(patient_lines),
+        "patient_lines": patient_lines,
         "has_gps": bool(gps),
         "red_flag": bool(re.search(r"Red flag:\s*yes", query, re.IGNORECASE)),
     }
@@ -82,28 +85,76 @@ _FORCE_EMERGENCY = re.compile(
     r"can'?t breathe|cannot breathe|unable to breathe|not breathing|unconscious|not responding|passed out|"
     r"heavy bleeding|bleeding (a lot|won'?t stop|heavily)|chest pain.*(sweat|arm|jaw|breath)|"
     r"(sweat|arm|jaw|breath).*chest pain|crushing chest|face (is )?droop|slurred speech|seizure|overdose|poison|"
-    r"heart attack|stroke|saans nahi|behosh|सांस नहीं|साँस नहीं|बेहोश|बहुत खून|दिल का दौरा",
+    r"heart attack|stroke|saans nahi|behosh|सांस नहीं|साँस नहीं|बेहोश|बहुत खून|दिल का दौरा|सीने में तेज़? दर्द|ज़हर|"
+    r"மூச்சு விட முடியவில்லை|மயக்கம்|நெஞ்சு வலி.*(வியர்|கை)|শ্বাস নিতে পারছি না|অজ্ঞান|বুকে ব্যথা.*(ঘাম|হাত)|"
+    r"ಉಸಿರಾಡಲು ಆಗುತ್ತಿಲ್ಲ|ಪ್ರಜ್ಞೆ ತಪ್ಪ|ಎದೆ ನೋವು.*(ಬೆವರು|ಕೈ)|శ్వాస తీసుకోలేకపోతున్నా|స్పృహ తప్పి|ఛాతి నొప్పి.*(చెమట|చేయి)|"
+    r"श्वास घेता येत नाही|बेशुद्ध|छातीत.*(घाम|हात)",
     re.IGNORECASE | re.DOTALL,
 )
 
-_SPECIALTIES = [
-    (r"chest|heart|palpitation|blood pressure|सीने|दिल", "Cardiology"),
-    (r"cough|asthma|wheez|lung|खांसी", "Pulmonology"),
-    (r"skin|rash|itch|acne|allergy", "Dermatology"),
-    (r"head ?ache|migraine|dizz|numb|seizure|faint|सिर", "Neurology"),
-    (r"stomach|abdomen|vomit|diarrh|nausea|acidity|पेट|उल्टी", "Gastroenterology"),
-    (r"bone|joint|back pain|knee|fracture|muscle|जोड़|कमर", "Orthopedics"),
-    (r"eye|vision|ear |throat|nose|sinus|tooth|dental", "ENT / Ophthalmology / Dental"),
-    (r"pregnan|period|menstru|gynae", "Gynecology"),
-    (r"child|baby|infant|kid", "Pediatrics"),
-    (r"sugar|diabet|thyroid", "Endocrinology"),
+# Symptom -> keywords in English and the six Indian languages. Detecting symptoms by rule (instead of asking a small model)
+# means the doctor's record can never contain a symptom the patient did not say.
+_SYMPTOMS = {
+    "Headache": r"head ?ache|migraine|सिर ?(में )?दर्द|सिरदर्द|डोके ?दुखी|डोकं दुखत|தலைவலி|মাথা ?ব্যথা|ತಲೆ ?ನೋವು|తల ?నొప్పి",
+    "Fever": r"fever|temperature|बुखार|ताप|காய்ச்சல்|জ্বর|ಜ್ವರ|జ్వరం",
+    "Stomach pain": r"stomach|abdom|belly|पेट|पोट|வயிறு|পেট|ಹೊಟ್ಟೆ|కడుపు",
+    "Vomiting": r"vomit|nausea|उल्टी|उलटी|मळमळ|வாந்தி|বমি|ವಾಂತಿ|వాంతి",
+    "Diarrhea": r"diarrh|loose motion|दस्त|जुलाब|வயிற்றுப்போக்கு|ডায়রিয়া|পাতলা পায়খানা|ಭೇದಿ|విరేచన",
+    "Cough": r"cough|खांसी|खोकला|இருமல்|কাশি|ಕೆಮ್ಮು|దగ్గు",
+    "Cold / sore throat": r"cold|sore throat|throat|जुकाम|सर्दी|गला|घसा|சளி|தொண்டை|সর্দি|গলা ব্যথা|ಶೀತ|ಗಂಟಲು|జలుబు|గొంతు",
+    "Chest pain": r"chest|heart|सीने|छाती|हृदय|நெஞ்சு|இதயம்|বুক|ಎದೆ|ఛాతి|గుండె",
+    "Skin problem": r"skin|rash|itch|त्वचा|खुजली|चकत्ते|தோல்|அரிப்பு|ত্বক|চুলকানি|ಚರ್ಮ|ತುರಿಕೆ|చర్మం|దురద",
+    "Joint / back pain": r"joint|back pain|knee|bone|जोड़|कमर|घुटने|हड्डी|सांधे|முட்டி|மூட்டு|முதுகு|জয়েন্ট|পিঠ|হাঁটু|ಮೊಣಕಾಲು|ಬೆನ್ನು|కీళ్ళ|నడుము",
+    "Dizziness": r"dizz|giddy|चक्कर|चक्कर|தலைச்சுற்றல்|মাথা ঘোরা|ತಲೆ ಸುತ್ತು|తల తిరుగు|चक्कर",
+    "Eye / ear / tooth pain": r"\beye\b|\bear\b|tooth|dental|आँख|कान|दाँत|दांत|கண்|காது|பல்|চোখ|কান|দাঁত|ಕಣ್ಣು|ಕಿವಿ|ಹಲ್ಲು|కన్ను|చెవి|పంటి",
+    "Weakness / sugar": r"sugar|diabet|thyroid|weak|शुगर|मधुमेह|कमजोरी|சர்க்கரை|நீரிழிவு|চিনি|ডায়াবেটিস|ಸಕ್ಕರೆ|ಮಧುಮೇಹ|చక్కెర|మధుమేహ",
+}
+
+# First match wins, so the more specific / more serious specialties come first.
+_SPECIALTY_FOR = [
+    ("Chest pain", "Cardiology"),
+    ("Headache", "Neurology"),
+    ("Dizziness", "Neurology"),
+    ("Cough", "Pulmonology"),
+    ("Skin problem", "Dermatology"),
+    ("Joint / back pain", "Orthopedics"),
+    ("Eye / ear / tooth pain", "ENT / Ophthalmology / Dental"),
+    ("Cold / sore throat", "ENT / Ophthalmology / Dental"),
+    ("Stomach pain", "Gastroenterology"),
+    ("Vomiting", "Gastroenterology"),
+    ("Diarrhea", "Gastroenterology"),
+    ("Weakness / sugar", "Endocrinology"),  # usually a background condition: only when nothing else matched
+    ("Fever", "General Physician"),
 ]
 
+_LANG_NAMES = {"hi": "Hindi", "ta": "Tamil", "bn": "Bengali", "kn": "Kannada", "te": "Telugu", "mr": "Marathi", "en": "English"}
 
-def _guess_specialty(text: str) -> str:
-    for pattern, spec in _SPECIALTIES:
-        if re.search(pattern, text, re.IGNORECASE):
-            return spec
+
+# Negations in the seven languages: a symptom mentioned together with one of these was denied by the patient.
+_NEGATION = re.compile(
+    r"(?<!\w)(?:no|not|never|without|nothing|don't|dont|नहीं|नही|नाही|இல்லை|இல்ல|নেই|না|ಇಲ್ಲ|లేదు|లేవు)(?!\w)", re.IGNORECASE
+)
+_CLAUSE_SPLIT = re.compile(r"[,.;।]|\bbut\b|\band\b|\bhowever\b|\bपर\b|\bलेकिन\b|\bऔर\b|\bआणि\b|மற்றும்|এবং|ಮತ್ತು|మరియు", re.IGNORECASE)
+
+
+def _detect_symptoms(lines: List[str]) -> List[str]:
+    """Symptoms the patient reported, found clause by clause; a clause that contains a negation ("no fever") is skipped,
+    so the record can never list a symptom the patient denied."""
+    found: List[str] = []
+    for line in lines:
+        for clause in _CLAUSE_SPLIT.split(line):
+            if not clause.strip() or _NEGATION.search(clause):
+                continue
+            for name, pattern in _SYMPTOMS.items():
+                if name not in found and re.search(pattern, clause, re.IGNORECASE):
+                    found.append(name)
+    return found
+
+
+def _guess_specialty(symptoms: List[str]) -> str:
+    for symptom, specialty in _SPECIALTY_FOR:
+        if symptom in symptoms:
+            return specialty
     return "General Physician"
 
 
@@ -129,8 +180,8 @@ def classify_and_route(state: AgentState) -> AgentState:
         print("-> EMERGENCY (red-flag reported or phrase matched)")
         return {**state, "classification": "emergency"}
 
-    if not gemini.is_configured():
-        print("-> NON-EMERGENCY (no Gemini key, rules only)")
+    if not USE_GEMINI:
+        print("-> NON-EMERGENCY (rules only: no red flag found)")
         return {**state, "classification": "non_emergency"}
 
     prompt = f"""You are a medical triage AI. Decide if the patient needs IMMEDIATE emergency care (call 112 / ambulance) or can see a doctor later.
@@ -206,16 +257,23 @@ def specialist_agent(state: AgentState) -> AgentState:
     call_id = str(info["call_id"])
     evidence = f"{info['summary']} {info['patient_text']}"
 
+    symptoms = _detect_symptoms(list(info["patient_lines"]))  # type: ignore[arg-type]
+    specialty = _guess_specialty(symptoms)
+    lang_name = _LANG_NAMES.get(str(info["lang"]), "the patient's language")
+    patient_words = " ".join(str(info["patient_text"]).split())
+    first_words = (patient_words.split(". ")[0] if patient_words else "")[:140]
     record = {
-        "chief_complaint": (str(info["summary"]) or str(info["patient_text"]))[:120] or "Not provided",
-        "reported_symptoms": [],
-        "ai_analysis": ("AI analysis was not available (Gemini key not set or the service was busy), "
-                        "so this record only holds what the patient said. Please review the transcript. "
-                        "This is not a diagnosis."),
-        "recommended_specialty": _guess_specialty(evidence),
+        "chief_complaint": (", ".join(symptoms) if symptoms else (first_words or "Not provided")),
+        "reported_symptoms": symptoms,
+        "ai_analysis": (
+            f"{info['name']} spoke in {lang_name} and reported: {', '.join(symptoms).lower() if symptoms else 'a health concern'}. "
+            f"Suggested specialty: {specialty}. This record was produced by rules from the patient's own words (no diagnosis); "
+            "please read the original transcript."
+        ),
+        "recommended_specialty": specialty,
     }
 
-    if gemini.is_configured():
+    if USE_GEMINI:
         prompt = f"""You are an AI Medical Specialist Agent. Read this patient intake and recommend the most suitable medical specialty.
 Never diagnose and never suggest drugs or doses. The text may be in any Indian language; write ALL output in English.
 

@@ -1,130 +1,151 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Globe, Keyboard, Loader2, Mic, MicOff, Phone, PhoneOff, Send } from "lucide-react";
-import { getConfig, type ServerConfig } from "../lib/api";
+import { Globe, Loader2, Mic, Phone, PhoneOff, Send, Volume2, VolumeX } from "lucide-react";
+import { chatTurn, getConfig, speakText, type ServerConfig, type Turn } from "../lib/api";
 import { LANGUAGES, getLanguage, type Language } from "../lib/languages";
-import { browserCanListen, VoiceSession, type Engine, type VoiceState } from "../lib/voiceAgent";
 import { rememberCall } from "../lib/peer";
-import { requestLocation, submitForTriage, type Coords } from "../lib/triage";
-import { stopSpeaking } from "../lib/speak";
-import Orb from "../components/Orb";
+import { playAudio, speakWithBrowser, stopSpeaking } from "../lib/speak";
+import { requestLocation, submitForTriage, type Conversation, type Coords } from "../lib/triage";
+import Orb, { type OrbState } from "../components/Orb";
 import { Button, Card, Eyebrow } from "../components/ui";
 
 interface Msg { who: "ai" | "me"; text: string }
 
+/**
+ * Text conversation. The patient dictates (for example with the Wispr Flow desktop app typing into this box) or types,
+ * then presses Send. The reply comes from the local LLM and is spoken aloud with edge-tts.
+ */
 export default function Triage() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const [cfg, setCfg] = useState<ServerConfig | null | undefined>(undefined);
   const [lang, setLang] = useState<Language | null>(null);
-  const [state, setState] = useState<VoiceState>("connecting");
   const [messages, setMessages] = useState<Msg[]>([]);
-  const [muted, setMuted] = useState(false);
   const [draft, setDraft] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [finished, setFinished] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  const [engine, setEngine] = useState<Engine>("none");
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const session = useRef<VoiceSession | null>(null);
-  const level = useRef<((l: number) => void) | null>(null);
+  const conv = useRef<Conversation>({ history: [], patientName: "", englishSummary: "", redFlag: false });
   const coords = useRef<Coords | null>(null);
   const startedAt = useRef(0);
   const scroller = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const retry = useRef<(() => void) | null>(null);
+  const voice = useRef(true);
+  voice.current = voiceOn;
 
   useEffect(() => {
     getConfig().then(setCfg).catch(() => setCfg(null));
-    return () => { session.current?.stop(); stopSpeaking(); };
+    return () => stopSpeaking();
   }, []);
-  useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }, [messages, state]);
+  useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }, [messages, busy]);
 
   const add = (who: Msg["who"], text: string) => setMessages((m) => [...m, { who, text }]);
 
-  const finalize = async (s: VoiceSession, l: Language) => {
+  /** Speak one line: server voice (edge-tts) when we have audio, otherwise the browser's voice. */
+  const say = async (l: Language, text: string, audio?: string | null, mime?: string | null) => {
+    if (!voice.current) return;
+    setSpeaking(true);
+    try {
+      if (audio) await playAudio(audio, mime || "audio/mpeg");
+      else await speakWithBrowser(text, l);
+    } finally {
+      setSpeaking(false);
+    }
+  };
+
+  const finalize = async (l: Language) => {
     setAnalyzing(true);
     try {
-      const { callId, classification } = await submitForTriage(s, l, startedAt.current, coords.current);
+      const { callId, classification } = await submitForTriage(conv.current, l, startedAt.current, coords.current);
       rememberCall(callId);
-      s.stop();
       nav(`${classification === "emergency" ? "/emergency" : "/report"}/${callId}?lang=${l.code}`);
     } catch {
       setAnalyzing(false);
       setNotice("We could not analyse the consultation. If this is urgent, call 112.");
-      retry.current = () => void finalize(s, l);
+      retry.current = () => void finalize(l);
     }
   };
-  const retry = useRef<(() => void) | null>(null);
 
   const begin = (l: Language) => {
-    const chosen: Engine = cfg?.speech_to_text ? "server" : browserCanListen() ? "browser" : "none";
-    setEngine(chosen);
     setLang(l);
     setMessages([{ who: "ai", text: l.ui.greeting }]);
-    setNotice(null);
+    conv.current = { history: [{ role: "assistant", text: l.ui.greeting }], patientName: "", englishSummary: "", redFlag: false };
     startedAt.current = Date.now();
     requestLocation(coords);
-
-    const s = new VoiceSession(l, chosen, {
-      onState: setState,
-      onLevel: (v) => level.current?.(v),
-      onUser: (t) => add("me", t),
-      onReply: (r) => add("ai", r.reply ?? ""),
-      onFinished: () => void finalize(s, l),
-      onNotHeard: (n) => { if (n >= 2) setNotice(l.ui.notHeard); },
-      onError: (code) => {
-        if (code === "mic") setNotice("The microphone is off or blocked. You can type your answers below.");
-        else if (code === "key_not_set") setNotice("Speech key not set on the server. You can type your answers below.");
-        else if (code === "busy") setNotice("The assistant is busy. Please try again in a moment.");
-        else if (code === "no-speech-recognition") setNotice("This browser cannot listen. Please type your answers below.");
-        else setNotice("Could not reach the server. Check your connection and try again.");
-      },
-      onIdle: () => setNotice("Still there? Just start talking, or type below."),
-    });
-    session.current = s;
-    void s.start(l.ui.greeting);
+    setTimeout(() => input.current?.focus(), 100);
+    // Greeting: a click just happened, so the browser allows audio.
+    void speakText(l.ui.greeting, l.code)
+      .then((r) => say(l, l.ui.greeting, r.audio, r.audio_mime))
+      .catch(() => say(l, l.ui.greeting));
   };
 
-  // A language chosen on the home page is only highlighted: browsers allow the microphone only after a click.
-  const preset = params.get("lang");
-
-  const end = () => {
-    session.current?.stop();
+  const send = async () => {
+    const text = draft.trim();
+    if (!text || busy || finished || !lang) return;
     stopSpeaking();
-    nav("/");
-  };
-  const send = () => {
-    const t = draft.trim();
-    if (!t) return;
+    setSpeaking(false);
     setDraft("");
-    void session.current?.sendText(t);
+    setNotice(null);
+    add("me", text);
+    setBusy(true);
+    try {
+      const res = await chatTurn({ lang: lang.code, text, history: conv.current.history, name: conv.current.patientName, speak: voice.current });
+      const reply = res.reply ?? "";
+      conv.current.history = [...conv.current.history, { role: "patient", text } as Turn, { role: "assistant", text: reply } as Turn];
+      if (res.patient_name) conv.current.patientName = res.patient_name;
+      if (res.english_summary) conv.current.englishSummary = res.english_summary;
+      conv.current.redFlag = conv.current.redFlag || !!res.red_flag;
+      add("ai", reply);
+      setBusy(false);
+      await say(lang, reply, res.audio, res.audio_mime);
+      if (res.done) {
+        setFinished(true);
+        void finalize(lang);
+      } else {
+        input.current?.focus();
+      }
+    } catch (e) {
+      setBusy(false);
+      setNotice(((e as Error).message || "").length > 0 ? "Could not reach the server. Check that the app is running and try again." : "Something went wrong.");
+      setDraft(text); // give the message back so nothing is lost
+    }
   };
+
+  const end = () => { stopSpeaking(); nav("/"); };
+  const orb: OrbState = finished ? "finished" : busy ? "thinking" : speaking ? "speaking" : "idle";
 
   // ------------------------------------------------------------------------------------------ language picker
   if (!lang) {
-    const preferred = preset ? getLanguage(preset).code : null;
+    const preferred = params.get("lang") ? getLanguage(params.get("lang") || undefined).code : null;
+    const llmDown = cfg && !cfg.llm.ready && cfg.llm.provider === "llamacpp";
     return (
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 md:py-16">
         <div className="text-center">
           <Eyebrow>Start triage</Eyebrow>
           <h1 className="mt-2 text-3xl font-extrabold text-sky-950 sm:text-4xl">अपनी भाषा चुनें · Choose your language</h1>
           <p className="mx-auto mt-3 max-w-xl text-slate-600">
-            Tap your language once and allow the microphone. After that, just talk: there is nothing else to press.
+            Describe how you feel in your language. Dictate with the Wispr Flow app on your computer, or type, then press Send. Each reply is spoken aloud.
           </p>
         </div>
         <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {LANGUAGES.map((l) => (
             <button
               key={l.code}
-              disabled={cfg === undefined}
               onClick={() => begin(l)}
-              className={`group rounded-3xl border-2 bg-white p-6 text-center shadow-card transition hover:-translate-y-0.5 hover:border-teal-400 hover:shadow-glow disabled:opacity-60 ${preferred === l.code ? "border-teal-500" : "border-teal-200"}`}
+              className={`group rounded-3xl border-2 bg-white p-6 text-center shadow-card transition hover:-translate-y-0.5 hover:border-teal-400 hover:shadow-glow ${preferred === l.code ? "border-teal-500" : "border-teal-200"}`}
             >
               <span className="block text-3xl font-bold text-sky-950">{l.label}</span>
               <span className="mt-1 block text-sm text-slate-500">{l.english}</span>
             </button>
           ))}
         </div>
-        {cfg !== undefined && !cfg?.speech_to_text && !browserCanListen() && (
-          <p className="mt-6 text-center text-sm text-amber-700">Voice listening is not available in this browser, so you will type your answers.</p>
+        {llmDown && (
+          <p className="mt-6 text-center text-sm text-amber-700">The local language model is still starting. Questions will use the built-in script until it is ready.</p>
         )}
         <div className="mt-10 flex justify-center">
           <a href="tel:112" className="inline-flex items-center gap-2 rounded-full bg-red-600 px-5 py-2.5 font-bold text-white shadow-lg shadow-red-600/25">
@@ -136,17 +157,11 @@ export default function Triage() {
   }
 
   // ------------------------------------------------------------------------------------------ conversation
-  const status =
-    state === "hearing" ? lang.ui.hearing
-    : state === "thinking" ? lang.ui.thinking
-    : state === "speaking" ? lang.ui.speaking
-    : state === "finished" ? "…"
-    : state === "error" ? lang.ui.typeHere
-    : lang.ui.listening;
-  const hint = state === "listening" ? lang.ui.justTalk : state === "speaking" ? "Tap the circle to interrupt" : "";
+  const status = busy ? lang.ui.thinking : speaking ? lang.ui.speaking : finished ? "…" : lang.ui.typeHere;
+  const hint = !busy && !speaking && !finished ? "Dictate with Wispr Flow or type, then press Send" : "";
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:py-6">
+    <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:py-6">
       {analyzing && (
         <div className="fixed inset-0 z-[80] grid place-items-center bg-sky-950/60 backdrop-blur-sm">
           <Card className="flex flex-col items-center gap-4 p-10">
@@ -157,43 +172,37 @@ export default function Triage() {
         </div>
       )}
 
-      <Card className="flex flex-col items-center justify-between gap-6 bg-gradient-to-b from-white to-sky-50 p-6 sm:p-8">
+      <Card className="flex flex-col items-center justify-between gap-4 bg-gradient-to-b from-white to-sky-50 p-4 sm:gap-6 sm:p-8">
         <div className="flex w-full items-center justify-between">
           <button
-            onClick={() => { session.current?.stop(); stopSpeaking(); setLang(null); setState("connecting"); }}
+            onClick={() => { stopSpeaking(); setSpeaking(false); setLang(null); }}
             className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-4 py-2 text-sm font-bold text-sky-900 hover:bg-sky-50"
           >
             <Globe className="size-4" /> {lang.label}
           </button>
-          <span className="text-xs font-semibold text-slate-500">
-            {engine === "server" ? `Speech: ${(cfg?.stt ?? []).map((n) => n[0].toUpperCase() + n.slice(1)).join(" → ")}` : engine === "browser" ? "Speech: browser" : "Typing mode"}
+          <span className="hidden text-xs font-semibold text-slate-500 sm:inline">
+            {cfg?.llm.ready ? `AI: local ${cfg.llm.provider === "gemini" ? "Gemini" : "Qwen 1.5B"}` : "AI: built-in script"} · Voice: {cfg?.tts === "edge" ? "edge-tts" : "browser"}
           </span>
         </div>
 
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 py-2">
-          <div className="hidden sm:block">
-            <Orb state={state} muted={muted} size={230} levelSource={level} onClick={() => session.current?.interrupt()} />
-          </div>
-          <div className="sm:hidden">
-            <Orb state={state} muted={muted} size={170} levelSource={level} onClick={() => session.current?.interrupt()} />
-          </div>
-          <div className="text-center" aria-live="polite">
-            <p className="text-2xl font-extrabold text-sky-950">{status}</p>
-            {hint && <p className="mt-1 text-sm text-slate-500">{hint}</p>}
+        <div className="flex flex-1 items-center justify-center gap-4 py-1 sm:flex-col sm:gap-6 sm:py-2">
+          <div className="hidden sm:block"><Orb state={orb} size={210} onClick={() => { stopSpeaking(); setSpeaking(false); }} /></div>
+          <div className="sm:hidden"><Orb state={orb} size={84} onClick={() => { stopSpeaking(); setSpeaking(false); }} /></div>
+          <div className="text-left sm:text-center" aria-live="polite">
+            <p className="text-xl font-extrabold text-sky-950 sm:text-2xl">{status}</p>
+            {hint && <p className="mt-1 hidden text-sm text-slate-500 sm:block">{hint}</p>}
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {engine !== "none" && (
-            <button
-              onClick={() => { const m = !muted; setMuted(m); session.current?.setMuted(m); }}
-              aria-label={muted ? "Unmute" : "Mute"}
-              className={`grid size-14 place-items-center rounded-full border ${muted ? "border-red-200 bg-red-50 text-red-600" : "border-sky-200 bg-white text-sky-900"} shadow-sm`}
-            >
-              {muted ? <MicOff /> : <Mic />}
-            </button>
-          )}
-          <button onClick={end} className="inline-flex h-14 items-center gap-2 rounded-full bg-red-600 px-7 font-bold text-white shadow-lg shadow-red-600/25 hover:bg-red-700">
+        <div className="flex items-center gap-3 [&_button]:size-12 sm:[&_button]:size-14 [&_a]:size-12 sm:[&_a]:size-14">
+          <button
+            onClick={() => { const v = !voiceOn; setVoiceOn(v); if (!v) { stopSpeaking(); setSpeaking(false); } }}
+            aria-label={voiceOn ? "Turn spoken replies off" : "Turn spoken replies on"}
+            className={`grid size-14 place-items-center rounded-full border shadow-sm ${voiceOn ? "border-sky-200 bg-white text-sky-900" : "border-red-200 bg-red-50 text-red-600"}`}
+          >
+            {voiceOn ? <Volume2 /> : <VolumeX />}
+          </button>
+          <button onClick={end} className="inline-flex !h-12 !w-auto items-center gap-2 rounded-full bg-red-600 px-6 font-bold sm:!h-14 sm:px-7 text-white shadow-lg shadow-red-600/25 hover:bg-red-700">
             <PhoneOff className="size-5" /> End
           </button>
           <a href="tel:112" aria-label="Call 112" className="grid size-14 place-items-center rounded-full border border-red-200 bg-red-50 text-red-600 shadow-sm">
@@ -202,7 +211,7 @@ export default function Triage() {
         </div>
       </Card>
 
-      <Card className="flex min-h-[420px] flex-col overflow-hidden">
+      <Card className="flex h-[calc(100dvh-27rem)] min-h-[320px] flex-col overflow-hidden lg:h-auto lg:min-h-[420px]">
         <div className="flex items-center justify-between border-b border-sky-100 px-5 py-4">
           <h2 className="font-bold text-sky-950">Conversation</h2>
           <span className="text-xs font-semibold text-slate-400">{lang.english}</span>
@@ -221,21 +230,31 @@ export default function Triage() {
               </p>
             </div>
           ))}
-          {state === "thinking" && (
+          {busy && (
             <div className="flex justify-start">
               <p className="rounded-2xl rounded-bl-md bg-sky-50 px-4 py-3 text-slate-400">…</p>
             </div>
           )}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 border-t border-sky-100 p-3">
-          <Keyboard className="ml-2 size-5 shrink-0 text-slate-400" />
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={lang.ui.typeHere}
-            className="h-12 min-w-0 flex-1 rounded-2xl border border-sky-100 bg-sky-50/60 px-4 text-base text-sky-950 outline-none placeholder:text-slate-400 focus:border-teal-400 focus:bg-white"
-          />
-          <Button type="submit" aria-label={lang.ui.send} disabled={!draft.trim() || state === "thinking"}><Send className="size-4" /></Button>
+        <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="border-t border-sky-100 p-3">
+          <div className="flex items-end gap-2">
+            <textarea
+              ref={input}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+              placeholder={lang.ui.typeHere}
+              rows={2}
+              disabled={finished}
+              className="max-h-40 min-h-[56px] min-w-0 flex-1 resize-none rounded-2xl border border-sky-200 bg-sky-50/60 px-4 py-3 text-lg text-sky-950 outline-none placeholder:text-slate-400 focus:border-teal-400 focus:bg-white"
+            />
+            <Button type="submit" size="lg" aria-label={lang.ui.send} disabled={!draft.trim() || busy || finished} className="h-14 shrink-0">
+              <Send className="size-5" /> <span className="hidden sm:inline">{lang.ui.send}</span>
+            </Button>
+          </div>
+          <p className="mt-2 flex items-center gap-1.5 px-1 text-xs text-slate-400">
+            <Mic className="size-3.5" /> Click the box and dictate with the Wispr Flow app, or type. Press Enter or Send.
+          </p>
         </form>
       </Card>
     </div>

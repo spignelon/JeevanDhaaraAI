@@ -92,7 +92,7 @@ export default function Shell() {
         </div>
       </header>
 
-      <main className={immersive ? "" : "pb-24 md:pb-12"}>
+      <main className={immersive ? "pb-[4.5rem] md:pb-0" : "pb-24 md:pb-12"}>
         <Outlet />
       </main>
 

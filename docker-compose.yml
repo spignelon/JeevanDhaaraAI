@@ -1,6 +1,7 @@
-# JeevanDhaara AI: one command starts everything.
+# JeevanDhaara AI: one command starts everything, including the local LLM.
 #   docker compose up --build        then open http://localhost:3000
-# No keys are required to start. Keys in a root .env file (see .env.example) switch on the AI features.
+# No API keys are needed: the language model (Qwen2.5 1.5B on llama.cpp) is downloaded while the llm image builds,
+# and speech uses edge-tts. Optional keys in a root .env file (see .env.example) only switch on extras.
 services:
   web:
     image: jeevandhaara/web:latest
@@ -16,19 +17,22 @@ services:
     image: jeevandhaara/backend:latest
     build: ./backend
     environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-llamacpp}
+      LLAMA_URL: http://llm:8080
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       WISPR_API_KEY: ${WISPR_API_KEY:-}
-      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       NOKIA_NETWORK_AS_CODE_API_KEY: ${NOKIA_NETWORK_AS_CODE_API_KEY:-}
       MONGO_URI: mongodb://mongo:27017
     depends_on:
       - mongo
+      - llm
 
   agents:
     image: jeevandhaara/agents:latest
     build: ./multi_agents
     environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-llamacpp}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       BACKEND_URL: http://backend:8000
@@ -38,6 +42,11 @@ services:
       EMERGENCY_CONTACT_NUMBER: ${EMERGENCY_CONTACT_NUMBER:-}
     depends_on:
       - backend
+
+  # Local language model: llama.cpp server + Qwen2.5 1.5B Instruct (Q4_K_M, 986 MB), baked into the image at build time.
+  llm:
+    image: jeevandhaara/llm:latest
+    build: ./llm
 
   # Video-call signalling (PeerJS). The browsers then talk to each other directly over WebRTC.
   peerjs:

@@ -1,17 +1,17 @@
 import { useEffect, useRef } from "react";
-import { Mic, MicOff, Pause } from "lucide-react";
-import type { VoiceState } from "../lib/voiceAgent";
+import { MessageCircle, Pause } from "lucide-react";
+
+export type OrbState = "idle" | "thinking" | "speaking" | "finished";
 
 interface Props {
-  state: VoiceState;
-  muted?: boolean;
+  state: OrbState;
   size?: number;
   onClick?: () => void;
   /** Subscribe to microphone level updates (0..1). The orb sets a CSS variable directly, with no React re-renders. */
   levelSource?: { current: ((l: number) => void) | null };
 }
 
-export default function Orb({ state, muted, size = 220, onClick, levelSource }: Props) {
+export default function Orb({ state, size = 220, onClick, levelSource }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!levelSource) return;
@@ -26,10 +26,8 @@ export default function Orb({ state, muted, size = 220, onClick, levelSource }: 
       <div className="dots"><span /><span /><span /></div>
     ) : state === "finished" ? (
       <Pause className="size-12 text-white" />
-    ) : muted ? (
-      <MicOff className="size-12 text-white" />
     ) : (
-      <Mic className="size-12 text-white" />
+      <MessageCircle className="size-12 text-white" />
     );
 
   return (

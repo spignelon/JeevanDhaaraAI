@@ -28,7 +28,7 @@ export default function Report() {
   useEffect(() => {
     if (!record) return;
     let alive = true;
-    localize(lang.code, `${record.ai_analysis} Please see a ${record.recommended_specialty} doctor.`).then((t) => {
+    localize(lang.code, record.ai_analysis, record.recommended_specialty).then((t) => {
       if (!alive) return;
       setAdvice(t);
       void speakOnce(t, lang);
