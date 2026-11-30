@@ -8,6 +8,8 @@ Built for the Scaler x Wispr hackathon *India Runs on Voice* (Healthcare track).
 - **[Watch the latest demo (recommended)](https://youtu.be/zA_wsY4771E)**: the pitch, then a live walkthrough of the current app: Hindi dictation, the red-flag emergency path with the ambulance map, and the doctor dashboard.
 - [Earlier demo video](https://youtu.be/YF6As0TREPc): an earlier recording of the project. It is still available, but please watch the latest one above, which matches this repository.
 
+> **Why there are two videos:** we made the second (newer) video in the last few minutes before the 11:59 pm submission deadline, but we could not submit it. The hackathon website itself went down, and it only came back up after the submission form had closed. So the older video is the one that was uploaded in the website's submission form. **We kindly request you to watch the newer video**, which shows the final version of the app.
+
 ## Presentation
 
 - [Pitch deck (PDF)](https://drive.google.com/file/d/1qOgH18_UgQl_1sDO85Hyhz76KAz7G0b3/view?usp=sharing): the problem, solution, system architecture, tools, wireframes, impact and scalability.
