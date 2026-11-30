@@ -65,9 +65,9 @@ export default function Shell() {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-40 border-b border-sky-100 bg-white/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
           <Link to="/" className="shrink-0" aria-label="JeevanDhaara AI home">
-            <img src="/logo.png" alt="JeevanDhaara AI" className="h-12 w-auto" />
+            <img src="/logo.png" alt="JeevanDhaara AI" className="h-9 w-auto min-[380px]:h-11 sm:h-12" />
           </Link>
           <nav className="hidden flex-1 items-center gap-1 md:flex">
             {NAV.map(({ to, label, end }) => (
@@ -85,7 +85,7 @@ export default function Shell() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <InstallButton compact />
-            <a href="tel:112" className="inline-flex h-9 items-center gap-2 rounded-full bg-red-600 px-4 text-sm font-bold text-white shadow-md shadow-red-600/25 hover:bg-red-700">
+            <a href="tel:112" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-red-600 px-3 text-sm sm:gap-2 sm:px-4 font-bold text-white shadow-md shadow-red-600/25 hover:bg-red-700">
               <Phone className="size-4" /> Call 112
             </a>
           </div>

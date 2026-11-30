@@ -21,6 +21,9 @@
   --shadow-glow: 0 18px 60px -10px rgb(20 184 166 / 0.45);
 }
 
+/* short = landscape phones and other very low viewports */
+@custom-variant short (@media (max-height: 500px));
+
 html { -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0;

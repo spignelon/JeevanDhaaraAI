@@ -68,7 +68,7 @@ export default function Report() {
               <LottiePlayer name="DNA-Doctor" className="-mt-2 size-16 shrink-0" />
             </div>
             {advice ? (
-              <p className="mt-3 text-2xl font-semibold leading-relaxed text-sky-950">{advice}</p>
+              <p className="mt-3 break-words text-xl font-semibold leading-relaxed text-sky-950 sm:text-2xl">{advice}</p>
             ) : (
               <p className="mt-3 text-lg text-slate-400">Preparing advice in {lang.english}…</p>
             )}
@@ -89,7 +89,7 @@ export default function Report() {
         <div className="space-y-5">
           <Card className="p-6">
             <h3 className="font-bold text-sky-950">Patient</h3>
-            <dl className="mt-3 grid grid-cols-3 gap-4 text-sm">
+            <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-4 break-words text-sm">
               <div><dt className="text-slate-400">Name</dt><dd className="mt-0.5 font-semibold text-sky-950">{record.patient_information.name}</dd></div>
               <div><dt className="text-slate-400">Date</dt><dd className="mt-0.5 font-semibold text-sky-950">{record.patient_information.date}</dd></div>
               <div><dt className="text-slate-400">Duration</dt><dd className="mt-0.5 font-semibold text-sky-950">{record.patient_information.duration}</dd></div>
@@ -97,7 +97,7 @@ export default function Report() {
           </Card>
           <Card className="p-6">
             <h3 className="font-bold text-sky-950">Chief complaint</h3>
-            <p className="mt-2 leading-relaxed text-slate-700">{record.chief_complaint}</p>
+            <p className="mt-2 break-words leading-relaxed text-slate-700">{record.chief_complaint}</p>
             {record.reported_symptoms.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {record.reported_symptoms.map((s) => <Badge key={s} tone="sky">{s}</Badge>)}
@@ -106,17 +106,17 @@ export default function Report() {
           </Card>
           <Card className="p-6">
             <h3 className="font-bold text-sky-950">AI analysis</h3>
-            <p className="mt-2 leading-relaxed text-slate-700">{record.ai_analysis}</p>
+            <p className="mt-2 break-words leading-relaxed text-slate-700">{record.ai_analysis}</p>
           </Card>
           <Card className="border-teal-200 bg-teal-50/60 p-6">
             <h3 className="text-sm font-bold uppercase tracking-wider text-teal-700">Recommended specialist</h3>
-            <p className="mt-1 text-2xl font-extrabold text-sky-950">{record.recommended_specialty}</p>
+            <p className="mt-1 break-words text-2xl font-extrabold text-sky-950">{record.recommended_specialty}</p>
             <p className="mt-1 text-sm text-slate-500">Urgency: routine (not an emergency)</p>
           </Card>
         </div>
       </div>
 
-      <div className="mt-10 flex justify-center gap-3">
+      <div className="mt-10 flex flex-wrap justify-center gap-3">
         <Link to="/triage"><Button variant="outline"><RotateCcw className="size-4" /> New consultation</Button></Link>
         <Link to="/"><Button variant="ghost"><Home className="size-4" /> Home</Button></Link>
       </div>

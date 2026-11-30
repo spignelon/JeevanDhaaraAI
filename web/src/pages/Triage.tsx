@@ -161,7 +161,7 @@ export default function Triage() {
   const hint = !busy && !speaking && !finished ? "Dictate with Wispr Flow or type, then press Send" : "";
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:py-6">
+    <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:py-6 short:h-[calc(100dvh-8.5rem)] short:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] short:grid-rows-[minmax(0,1fr)] short:gap-3 short:py-3 md:short:h-[calc(100dvh-4rem)]">
       {analyzing && (
         <div className="fixed inset-0 z-[80] grid place-items-center bg-sky-950/60 backdrop-blur-sm">
           <Card className="flex flex-col items-center gap-4 p-10">
@@ -172,7 +172,7 @@ export default function Triage() {
         </div>
       )}
 
-      <Card className="flex flex-col items-center justify-between gap-4 bg-gradient-to-b from-white to-sky-50 p-4 sm:gap-6 sm:p-8">
+      <Card className="flex flex-col items-center justify-between gap-4 bg-gradient-to-b from-white to-sky-50 p-4 sm:gap-6 sm:p-8 short:gap-2 short:p-3 short:sm:p-3 short:sm:gap-2">
         <div className="flex w-full items-center justify-between">
           <button
             onClick={() => { stopSpeaking(); setSpeaking(false); setLang(null); }}
@@ -180,15 +180,15 @@ export default function Triage() {
           >
             <Globe className="size-4" /> {lang.label}
           </button>
-          <span className="hidden text-xs font-semibold text-slate-500 sm:inline">
+          <span className="hidden text-xs font-semibold text-slate-500 sm:inline short:hidden">
             {cfg?.llm.ready ? `AI: local ${cfg.llm.provider === "gemini" ? "Gemini" : "Gemma 3 1B"}` : "AI: built-in script"} · Voice: {cfg?.tts === "edge" ? "edge-tts" : "browser"}
           </span>
         </div>
 
-        <div className="flex flex-1 items-center justify-center gap-4 py-1 sm:flex-col sm:gap-6 sm:py-2">
-          <div className="hidden sm:block"><Orb state={orb} size={210} onClick={() => { stopSpeaking(); setSpeaking(false); }} /></div>
-          <div className="sm:hidden"><Orb state={orb} size={84} onClick={() => { stopSpeaking(); setSpeaking(false); }} /></div>
-          <div className="text-left sm:text-center" aria-live="polite">
+        <div className="flex flex-1 items-center justify-center gap-4 py-1 sm:flex-col sm:gap-6 sm:py-2 short:flex-row! short:gap-4 short:py-0">
+          <div className="hidden sm:block short:hidden"><Orb state={orb} size={210} onClick={() => { stopSpeaking(); setSpeaking(false); }} /></div>
+          <div className="sm:hidden short:block"><Orb state={orb} size={84} onClick={() => { stopSpeaking(); setSpeaking(false); }} /></div>
+          <div className="text-left sm:text-center short:text-left" aria-live="polite">
             <p className="text-xl font-extrabold text-sky-950 sm:text-2xl">{status}</p>
             {hint && <p className="mt-1 hidden text-sm text-slate-500 sm:block">{hint}</p>}
           </div>
@@ -211,7 +211,7 @@ export default function Triage() {
         </div>
       </Card>
 
-      <Card className="flex h-[calc(100dvh-27rem)] min-h-[320px] flex-col overflow-hidden lg:h-auto lg:min-h-[420px]">
+      <Card className="flex h-[calc(100dvh-27rem)] min-h-[320px] flex-col overflow-hidden lg:h-auto lg:min-h-[420px] short:h-auto short:min-h-0">
         <div className="flex items-center justify-between border-b border-sky-100 px-5 py-4">
           <h2 className="font-bold text-sky-950">Conversation</h2>
           <span className="text-xs font-semibold text-slate-400">{lang.english}</span>
@@ -225,7 +225,7 @@ export default function Triage() {
         <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.who === "me" ? "justify-end" : "justify-start"}`}>
-              <p className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-[17px] leading-relaxed ${m.who === "me" ? "rounded-br-md bg-teal-500 text-white" : "rounded-bl-md bg-sky-50 text-sky-950"}`}>
+              <p className={`max-w-[85%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-4 py-3 text-[17px] leading-relaxed ${m.who === "me" ? "rounded-br-md bg-teal-500 text-white" : "rounded-bl-md bg-sky-50 text-sky-950"}`}>
                 {m.text}
               </p>
             </div>
@@ -236,7 +236,7 @@ export default function Triage() {
             </div>
           )}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="border-t border-sky-100 p-3">
+        <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="scroll-mb-24 border-t border-sky-100 p-3">
           <div className="flex items-end gap-2">
             <textarea
               ref={input}

@@ -41,7 +41,7 @@ export default function Doctor() {
         <Button variant="outline" onClick={() => void load()} loading={busy}><RefreshCw className="size-4" /> Refresh</Button>
       </div>
 
-      <div className="mt-8 grid grid-cols-3 gap-4">
+      <div className="mt-8 grid grid-cols-3 gap-2 sm:gap-4">
         <Card className="p-5"><p className="text-sm text-slate-500">All cases</p><p className="text-3xl font-extrabold text-sky-950">{total}</p></Card>
         <Card className="border-red-100 p-5"><p className="flex items-center gap-1.5 text-sm text-red-600"><Siren className="size-4" /> Emergency SOS</p><p className="text-3xl font-extrabold text-red-600">{sos}</p></Card>
         <Card className="p-5"><p className="flex items-center gap-1.5 text-sm text-teal-600"><Stethoscope className="size-4" /> Routine</p><p className="text-3xl font-extrabold text-teal-600">{total - sos}</p></Card>
@@ -49,7 +49,7 @@ export default function Doctor() {
 
       <div className="mt-6 inline-flex rounded-2xl border border-sky-100 bg-white p-1 shadow-sm">
         {(["all", "sos", "routine"] as Filter[]).map((f) => (
-          <button key={f} onClick={() => setFilter(f)} className={`rounded-xl px-5 py-2 text-sm font-bold capitalize transition ${filter === f ? "bg-teal-500 text-white shadow" : "text-sky-800 hover:bg-sky-50"}`}>
+          <button key={f} onClick={() => setFilter(f)} className={`rounded-xl px-5 py-2.5 text-sm font-bold capitalize transition ${filter === f ? "bg-teal-500 text-white shadow" : "text-sky-800 hover:bg-sky-50"}`}>
             {f === "sos" ? "SOS" : f}
           </button>
         ))}
@@ -66,7 +66,7 @@ export default function Doctor() {
         </Card>
       )}
 
-      <div className="mt-6 grid gap-5 xl:grid-cols-2">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-2">
         {visible.map((r) => {
           const sosCase = r.kind === "emergency";
           const expanded = open === r.call_id;
@@ -83,14 +83,14 @@ export default function Doctor() {
                 {sosCase ? <span className="sos-pulse rounded-full bg-red-600 px-3 py-1 text-xs font-extrabold text-white">SOS</span> : <Badge tone="teal">Routine</Badge>}
               </div>
 
-              <p className="mt-4 rounded-2xl bg-sky-50/70 px-4 py-3 text-slate-700"><span className="text-xs font-bold uppercase tracking-wide text-slate-400">Chief complaint</span><br />{r.complaint}</p>
+              <p className="mt-4 break-words rounded-2xl bg-sky-50/70 px-4 py-3 text-slate-700"><span className="text-xs font-bold uppercase tracking-wide text-slate-400">Chief complaint</span><br />{r.complaint}</p>
 
               {expanded && (
                 <div className="mt-3 space-y-2 rounded-2xl bg-sky-50/70 px-4 py-3 text-sm text-slate-700">
                   {r.symptoms.length > 0 && <div className="flex flex-wrap gap-2">{r.symptoms.map((s) => <Badge key={s} tone="sky">{s}</Badge>)}</div>}
-                  {r.summary && <p className="leading-relaxed">{r.summary}</p>}
-                  {r.location && <p className="flex items-center gap-1.5"><MapPin className="size-4 text-teal-500" /> {r.location}</p>}
-                  <p className="text-xs text-slate-400">ID {r.call_id}</p>
+                  {r.summary && <p className="break-words leading-relaxed">{r.summary}</p>}
+                  {r.location && <p className="flex items-start gap-1.5 break-words"><MapPin className="mt-0.5 size-4 shrink-0 text-teal-500" /> <span className="min-w-0">{r.location}</span></p>}
+                  <p className="break-all text-xs text-slate-400">ID {r.call_id}</p>
                 </div>
               )}
 

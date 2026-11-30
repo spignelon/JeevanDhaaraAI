@@ -78,16 +78,16 @@ function Hub() {
       <Eyebrow>Emergency</Eyebrow>
       <h1 className="mt-2 text-3xl font-extrabold text-sky-950 sm:text-4xl">If someone is in danger, call 112</h1>
       <p className="mt-3 max-w-xl text-slate-600">Describe what is happening to JeevanDhaara and it will alert help and show the ambulance on a map, or call the national emergency number right now.</p>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
         <a href="tel:112" className="flex h-24 items-center justify-center gap-3 rounded-3xl bg-red-600 text-2xl font-extrabold text-white shadow-lg shadow-red-600/30 hover:bg-red-700"><Phone className="size-7" /> Call 112</a>
         <Link to="/triage" className="flex h-24 items-center justify-center gap-3 rounded-3xl border-2 border-teal-300 bg-white text-xl font-extrabold text-sky-950 shadow-card hover:border-teal-500">Start triage by voice</Link>
       </div>
       {cases.length > 0 && (
         <div className="mt-12">
           <h2 className="font-bold text-sky-950">Recent emergency cases</h2>
-          <div className="mt-3 grid gap-3">
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
             {cases.map((c) => (
-              <Link key={c.call_id} to={`/emergency/${c.call_id}`}>
+              <Link key={c.call_id} to={`/emergency/${c.call_id}`} className="block min-w-0">
                 <Card className="flex items-center justify-between gap-4 p-4 hover:border-red-200">
                   <div className="min-w-0">
                     <p className="truncate font-bold text-sky-950">{c.name}</p>

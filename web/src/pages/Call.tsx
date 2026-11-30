@@ -21,7 +21,7 @@ export default function Call() {
         <span className="mx-auto grid size-16 place-items-center rounded-3xl bg-teal-50 text-teal-600"><Video className="size-8" /></span>
         <Eyebrow>Video consultation</Eyebrow>
         <h1 className="mt-2 text-2xl font-extrabold text-sky-950">{rec ? `Call ${rec.name}` : "Call the patient"}</h1>
-        {rec && <p className="mt-2 text-slate-600">{rec.complaint}</p>}
+        {rec && <p className="mt-2 break-words text-slate-600">{rec.complaint}</p>}
         <p className="mt-4 text-sm text-slate-500">The patient receives the call if JeevanDhaara is open on their device (their report page stays connected). Your browser will ask for camera and microphone access.</p>
         <Button size="lg" className="mt-7" onClick={() => setStarted(true)}><Video className="size-5" /> Start video call</Button>
       </Card>

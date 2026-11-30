@@ -111,7 +111,7 @@ export default function CallRoom({ role, callId, incoming, onEnd }: Props) {
             )}
           </div>
         )}
-        <video ref={localRef} autoPlay playsInline muted className="absolute bottom-4 right-4 h-36 w-28 rounded-2xl border-2 border-white/30 bg-black object-cover shadow-xl sm:h-44 sm:w-32" />
+        <video ref={localRef} autoPlay playsInline muted className="absolute bottom-4 right-4 h-36 w-28 short:h-28 short:w-20 rounded-2xl border-2 border-white/30 bg-black object-cover shadow-xl sm:h-44 sm:w-32" />
       </div>
       <div className="safe-bottom flex items-center justify-center gap-4 px-4 py-5">
         <button onClick={() => toggle("audio")} aria-label="Toggle microphone" className={`grid size-14 place-items-center rounded-full ${micOn ? "bg-white/15" : "bg-red-500"}`}>

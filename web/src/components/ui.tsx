@@ -10,7 +10,7 @@ const VARIANTS: Record<Variant, string> = {
   ghost: "text-sky-800 hover:bg-sky-100",
   soft: "bg-teal-50 text-teal-700 hover:bg-teal-100",
 };
-const SIZES = { sm: "h-9 px-3.5 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-14 px-7 text-lg" };
+const SIZES = { sm: "h-10 px-3.5 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-14 px-7 text-lg" };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
