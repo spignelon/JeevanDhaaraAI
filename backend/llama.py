@@ -68,7 +68,7 @@ _BANNED_EN = re.compile(
     r"medicin|tablet|pill|dose|diagnos|prescri|should|must|try to|drink|take |stay|rest\b|hydrat|avoid|recommend|suggest|advis|"
     r"consult|see a|visit|hospital|"
     # cheerful spin on symptoms ("that's a good start") is wrong for a patient who is unwell
-    r"good start|great|wonderful|glad|happy|good to hear|good you|fantastic|excellent|"
+    r"good start|great|wonderful|glad|happy|good to hear|good to know|good news|nice|good you|fantastic|excellent|"
     # refusals and hedging: the persona is allowed to talk about health, so these mean the model got stuck
     r"can't|cannot|can not|unable|as an ai|language model|not able|sorry, but|i'm not a|i am not a|healthcare professional",
     re.I,
